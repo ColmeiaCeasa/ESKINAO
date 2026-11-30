@@ -36,6 +36,20 @@
 
     .header-info { background: #f9f9f9; padding: 8px; border-radius: 8px; border: 1px solid #eee; font-size: 13px; }
     
+    .top-meta-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+
+    .data-box {
+      display: flex; align-items: center; gap: 4px; width: 48%;
+    }
+
+    input[type="datetime-local"] {
+      width: 100%; padding: 4px 6px; border-radius: 6px; border: 1px solid #ccc;
+      font-size: 12px; font-family: 'Segoe UI', sans-serif; background: white; color: #333;
+      box-sizing: border-box;
+    }
+
     select, textarea, input[type="text"] { 
       width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #ccc; font-size: 14px; box-sizing: border-box; 
     }
@@ -139,8 +153,11 @@
     <h1>Pedido de Venda Colméia</h1>
 
     <div class="header-info">
-      <div style="display: flex; justify-content: space-between; align-items: center;">
-        <span><b>📅</b> <span id="dataHoraAtual"></span></span>
+      <div class="top-meta-row">
+        <div class="data-box">
+          <span><b>📅</b></span>
+          <input type="datetime-local" id="dataHoraPedido">
+        </div>
         <select id="selectVendedor" style="width: 52%; padding: 5px; font-size: 13px;">
           <option value="">👤 Vendedor...</option>
         </select>
@@ -197,14 +214,25 @@
     return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   }
 
-  function atualizarDataHora() {
+  function definirDataHoraAtual() {
     const agora = new Date();
-    const formato = agora.toLocaleDateString('pt-BR') + " " + agora.toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'});
-    document.getElementById('dataHoraAtual').innerText = formato;
+    const offset = agora.getTimezoneOffset() * 60000;
+    const localISO = new Date(agora - offset).toISOString().slice(0, 16);
+    document.getElementById('dataHoraPedido').value = localISO;
   }
-  
-  atualizarDataHora();
-  setInterval(atualizarDataHora, 60000);
+
+  function obterDataHoraFormatada() {
+    const valorInput = document.getElementById('dataHoraPedido').value;
+    if (!valorInput) {
+      const agora = new Date();
+      return agora.toLocaleDateString('pt-BR') + " " + agora.toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'});
+    }
+    const [dataParte, horaParte] = valorInput.split('T');
+    const [ano, mes, dia] = dataParte.split('-');
+    return `${dia}/${mes}/${ano} ${horaParte}`;
+  }
+
+  definirDataHoraAtual();
 
   function calcularTotais(index) {
     const qtd = parseFloat(document.getElementById(`qtd-${index}`).value) || 0;
@@ -217,7 +245,6 @@
 
     row.classList.toggle('item-preenchido', qtd > 0);
 
-    // Recalcula o total geral de todos os produtos
     let totalGeral = 0;
     dadosProdutos.forEach((p, idx) => {
       const q = parseFloat(document.getElementById(`qtd-${idx}`).value) || 0;
@@ -257,7 +284,6 @@
       const lista = document.getElementById('listaProdutos');
       lista.innerHTML = '';
       dadosProdutos.forEach((p, index) => {
-        // Caso sua planilha já tenha preço, ele preenche automaticamente, senão fica vazio
         const precoInicial = p.preco ? p.preco : "";
         lista.innerHTML += `
           <div class="item-row" id="row-${index}">
@@ -299,7 +325,7 @@
     if (!cliente) return alert("Digite o nome do Cliente!");
     if (!vendedor) return alert("Selecione o Vendedor!");
 
-    const dataHoraFinal = document.getElementById('dataHoraAtual').innerText;
+    const dataHoraFinal = obterDataHoraFormatada();
 
     let msg = `*PEDIDO DE VENDA*\n`;
     msg += `🏢 *COLMÉIA*\n`;
@@ -359,6 +385,7 @@
       }
     });
 
+    definirDataHoraAtual();
     document.getElementById('valorTotalGeral').innerText = "R$ 0,00";
     document.getElementById('obsGeral').value = "";
     document.getElementById('inputBusca').value = "";
