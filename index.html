@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Pedido Digital</title>
+  <title>Pedido Digital ESKINÃO</title>
   
   <meta name="theme-color" content="#075E54">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -86,7 +86,24 @@
     }
 
     .item-header {
-      display: flex; justify-content: space-between; align-items: flex-start;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+
+    .item-header-right {
+      display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+    }
+
+    .btn-add-linha {
+      background: #eef6ff; color: #0b57d0; border: 1px solid #b6d4fe;
+      border-radius: 5px; padding: 3px 7px; font-size: 11px; font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-add-linha:active { background: #d0e4ff; }
+
+    .btn-del-linha {
+      background: #ffebee; color: #c62828; border: 1px solid #ffcdd2;
+      border-radius: 5px; padding: 4px 7px; font-size: 12px; font-weight: bold;
+      cursor: pointer; align-self: flex-end; margin-bottom: 2px;
     }
 
     .item-subtotal {
@@ -97,7 +114,19 @@
     .item-preenchido { background: #e8f5e9 !important; border: 1px solid #25D366; }
     .item-preenchido .item-subtotal { display: inline-block; background: #25D366; color: white; }
 
-    .inputs-group { display: flex; gap: 6px; justify-content: space-between; }
+    .linhas-container {
+      display: flex; flex-direction: column; gap: 8px;
+    }
+
+    .linha-venda {
+      display: flex; gap: 6px; align-items: flex-end;
+      padding-top: 4px; border-top: 1px dashed #eee;
+    }
+    .linha-venda:first-child {
+      border-top: none; padding-top: 0;
+    }
+
+    .inputs-group { display: flex; gap: 6px; justify-content: space-between; flex: 1; }
     .input-box { display: flex; flex-direction: column; align-items: center; flex: 1; }
     .input-box label { font-size: 10px; color: #666; text-transform: uppercase; font-weight: bold; margin-bottom: 2px; }
     
@@ -209,6 +238,7 @@
 
   let dadosProdutos = [];
   let mensagemFinal = "";
+  let contadorLinhas = 0;
 
   function formatarMoeda(valor) {
     return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -234,22 +264,75 @@
 
   definirDataHoraAtual();
 
+  function criarHtmlLinha(prodIndex, precoInicial = "", permiteRemover = false) {
+    const linhaId = ++contadorLinhas;
+    return `
+      <div class="linha-venda" id="linha-${linhaId}" data-linha-id="${linhaId}">
+        <div class="inputs-group">
+          <div class="input-box">
+            <label>Qtd</label>
+            <input type="number" step="any" class="input-qtd" oninput="calcularTotais(${prodIndex})" placeholder="0">
+          </div>
+          <div class="input-box">
+            <label>Unidade</label>
+            <select class="select-unid" onchange="calcularTotais(${prodIndex})">
+              <option value="PCT">PCT</option>
+              <option value="KG">KG</option>
+              <option value="CX">CX</option>
+              <option value="CTL">CTL</option>
+            </select>
+          </div>
+          <div class="input-box">
+            <label>Valor (R$)</label>
+            <input type="number" step="0.01" class="input-val" value="${precoInicial}" oninput="calcularTotais(${prodIndex})" placeholder="0,00">
+          </div>
+        </div>
+        ${permiteRemover ? `<button type="button" class="btn-del-linha" onclick="removerLinha(${linhaId}, ${prodIndex})" title="Remover linha">✕</button>` : ''}
+      </div>
+    `;
+  }
+
+  function adicionarLinhaProduto(prodIndex) {
+    const container = document.getElementById(`linhas-${prodIndex}`);
+    const precoInicial = dadosProdutos[prodIndex]?.preco ? dadosProdutos[prodIndex].preco : "";
+    container.insertAdjacentHTML('beforeend', criarHtmlLinha(prodIndex, precoInicial, true));
+  }
+
+  function removerLinha(linhaId, prodIndex) {
+    const linha = document.getElementById(`linha-${linhaId}`);
+    if (linha) {
+      linha.remove();
+      calcularTotais(prodIndex);
+    }
+  }
+
   function calcularTotais(index) {
-    const qtd = parseFloat(document.getElementById(`qtd-${index}`).value) || 0;
-    const valor = parseFloat(document.getElementById(`val-${index}`).value) || 0;
     const row = document.getElementById(`row-${index}`);
     const subSpan = document.getElementById(`sub-${index}`);
+    const linhas = row.querySelectorAll('.linha-venda');
 
-    const subtotal = qtd * valor;
-    subSpan.innerText = formatarMoeda(subtotal);
+    let subtotalProduto = 0;
+    let temQuantidade = false;
 
-    row.classList.toggle('item-preenchido', qtd > 0);
+    linhas.forEach(linha => {
+      const qtd = parseFloat(linha.querySelector('.input-qtd').value) || 0;
+      const val = parseFloat(linha.querySelector('.input-val').value) || 0;
+      if (qtd > 0) temQuantidade = true;
+      subtotalProduto += (qtd * val);
+    });
+
+    subSpan.innerText = formatarMoeda(subtotalProduto);
+    row.classList.toggle('item-preenchido', temQuantidade);
 
     let totalGeral = 0;
     dadosProdutos.forEach((p, idx) => {
-      const q = parseFloat(document.getElementById(`qtd-${idx}`).value) || 0;
-      const v = parseFloat(document.getElementById(`val-${idx}`).value) || 0;
-      totalGeral += (q * v);
+      const r = document.getElementById(`row-${idx}`);
+      if (!r) return;
+      r.querySelectorAll('.linha-venda').forEach(linha => {
+        const q = parseFloat(linha.querySelector('.input-qtd').value) || 0;
+        const v = parseFloat(linha.querySelector('.input-val').value) || 0;
+        totalGeral += (q * v);
+      });
     });
 
     document.getElementById('valorTotalGeral').innerText = formatarMoeda(totalGeral);
@@ -289,26 +372,13 @@
           <div class="item-row" id="row-${index}">
             <div class="item-header">
               <div><b>${p.codigo}</b> - <small style="font-size:13px;">${p.nome}</small></div>
-              <span class="item-subtotal" id="sub-${index}">R$ 0,00</span>
+              <div class="item-header-right">
+                <span class="item-subtotal" id="sub-${index}">R$ 0,00</span>
+                <button type="button" class="btn-add-linha" onclick="adicionarLinhaProduto(${index})">+ Linha</button>
+              </div>
             </div>
-            <div class="inputs-group">
-              <div class="input-box">
-                <label>Qtd</label>
-                <input type="number" step="any" id="qtd-${index}" oninput="calcularTotais(${index})" placeholder="0">
-              </div>
-              <div class="input-box">
-                <label>Unidade</label>
-                <select id="unid-${index}" onchange="calcularTotais(${index})">
-                  <option value="PCT">PCT</option>
-                  <option value="KG">KG</option>
-                  <option value="CX">CX</option>
-                  <option value="CTL">CTL</option>
-                </select>
-              </div>
-              <div class="input-box">
-                <label>Valor (R$)</label>
-                <input type="number" step="0.01" id="val-${index}" value="${precoInicial}" oninput="calcularTotais(${index})" placeholder="0,00">
-              </div>
+            <div class="linhas-container" id="linhas-${index}">
+              ${criarHtmlLinha(index, precoInicial, false)}
             </div>
           </div>`;
       });
@@ -338,17 +408,27 @@
     let totalPedido = 0;
 
     dadosProdutos.forEach((p, index) => {
-      const qtd = parseFloat(document.getElementById(`qtd-${index}`).value) || 0;
-      const unid = document.getElementById(`unid-${index}`).value;
-      const val = parseFloat(document.getElementById(`val-${index}`).value) || 0;
+      const row = document.getElementById(`row-${index}`);
+      if (!row) return;
+      const linhas = row.querySelectorAll('.linha-venda');
+      const linhasPreenchidas = [];
 
-      if (qtd > 0) {
-        temDados = true;
-        const subtotal = qtd * val;
-        totalPedido += subtotal;
+      linhas.forEach(linha => {
+        const qtd = parseFloat(linha.querySelector('.input-qtd').value) || 0;
+        const unid = linha.querySelector('.select-unid').value;
+        const val = parseFloat(linha.querySelector('.input-val').value) || 0;
 
+        if (qtd > 0) {
+          temDados = true;
+          const subtotal = qtd * val;
+          totalPedido += subtotal;
+          linhasPreenchidas.push(`   ${qtd} ${unid} x ${formatarMoeda(val)} = *${formatarMoeda(subtotal)}*`);
+        }
+      });
+
+      if (linhasPreenchidas.length > 0) {
         msg += `🛒 *${p.nome}*\n`;
-        msg += `   ${qtd} ${unid} x ${formatarMoeda(val)} = *${formatarMoeda(subtotal)}*\n\n`;
+        msg += linhasPreenchidas.join('\n') + `\n\n`;
       }
     });
 
@@ -368,18 +448,17 @@
 
   function limparFormulario() {
     dadosProdutos.forEach((p, index) => {
-      const q = document.getElementById(`qtd-${index}`);
-      const v = document.getElementById(`val-${index}`);
-      const u = document.getElementById(`unid-${index}`);
-      const sub = document.getElementById(`sub-${index}`);
-
-      if(q) q.value = "";
-      if(v) v.value = p.preco ? p.preco : "";
-      if(u) u.value = "PCT";
-      if(sub) sub.innerText = "R$ 0,00";
-
       const row = document.getElementById(`row-${index}`);
-      if(row) {
+      const container = document.getElementById(`linhas-${index}`);
+      const sub = document.getElementById(`sub-${index}`);
+      const precoInicial = p.preco ? p.preco : "";
+
+      if (container) {
+        container.innerHTML = criarHtmlLinha(index, precoInicial, false);
+      }
+      if (sub) sub.innerText = "R$ 0,00";
+
+      if (row) {
         row.classList.remove('item-preenchido');
         row.style.display = "flex";
       }
