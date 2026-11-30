@@ -55,8 +55,15 @@
     }
 
     .cliente-row {
-      display: flex; gap: 6px; margin-top: 6px;
+      display: flex; gap: 6px; margin-top: 6px; align-items: center;
     }
+
+    .btn-novo-cliente {
+      background: #075E54; color: white; border: none; border-radius: 6px;
+      padding: 8px 10px; font-size: 12px; font-weight: bold; cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-novo-cliente:active { opacity: 0.85; }
     
     .search-container { position: relative; margin-top: 6px; }
     .search-input { 
@@ -72,7 +79,7 @@
 
     .scrollable-content { 
       position: absolute;
-      top: 265px; 
+      top: 268px; 
       bottom: 175px; 
       left: 0; right: 0;
       overflow-y: auto; 
@@ -166,9 +173,12 @@
     .modal { display: none; position: fixed; z-index: 200; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); }
     .modal-content { background: white; margin: 12% auto; padding: 20px; border-radius: 12px; width: 85%; max-width: 400px; max-height: 85vh; overflow-y: auto; }
     .revisao-texto { white-space: pre-wrap; background: #f4f4f4; padding: 12px; border-radius: 6px; font-size: 13px; margin: 15px 0; border: 1px solid #ddd; }
-    .modal-btns { display: flex; gap: 10px; }
+    .modal-btns { display: flex; gap: 10px; margin-top: 12px; }
     .btn-confirmar { flex: 2; background: #25D366; color: white; border: none; padding: 12px; border-radius: 6px; font-weight: bold; cursor: pointer; }
     .btn-corrigir { flex: 1; background: #666; color: white; border: none; padding: 12px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+
+    .campo-modal { margin-bottom: 10px; }
+    .campo-modal label { display: block; font-size: 12px; font-weight: bold; color: #555; margin-bottom: 4px; }
   </style>
 </head>
 <body>
@@ -193,7 +203,10 @@
       </div>
 
       <div class="cliente-row">
-        <input type="text" id="inputCliente" placeholder="🏪 Nome do Cliente..." style="font-size: 14px; padding: 6px 8px;">
+        <select id="selectCliente" style="flex: 1; padding: 6px 8px; font-size: 14px;">
+          <option value="">🏪 Selecione o Cliente...</option>
+        </select>
+        <button type="button" class="btn-novo-cliente" onclick="abrirModalCliente()">+ Cliente</button>
       </div>
       
       <div class="search-container">
@@ -221,6 +234,30 @@
   <button class="btn-enviar" onclick="abrirRevisao()">📋 Revisar Pedido e Enviar</button>
 </div>
 
+<!-- Modal Cadastro de Cliente -->
+<div id="modalCliente" class="modal">
+  <div class="modal-content">
+    <h3 style="margin-top:0; color:#075E54;">Cadastrar Novo Cliente</h3>
+    <div class="campo-modal">
+      <label>Nome / Razão Social *</label>
+      <input type="text" id="novoClienteNome" placeholder="Ex: Mercado Central">
+    </div>
+    <div class="campo-modal">
+      <label>Telefone / WhatsApp</label>
+      <input type="text" id="novoClienteTelefone" placeholder="Ex: (16) 99999-9999">
+    </div>
+    <div class="campo-modal">
+      <label>Cidade / Endereço</label>
+      <input type="text" id="novoClienteCidade" placeholder="Ex: Ribeirão Preto - SP">
+    </div>
+    <div class="modal-btns">
+      <button type="button" class="btn-corrigir" onclick="fecharModalCliente()">Cancelar</button>
+      <button type="button" class="btn-confirmar" id="btnSalvarCliente" onclick="salvarClientePlanilha()">Salvar na Planilha</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Revisão -->
 <div id="modalRevisao" class="modal">
   <div class="modal-content">
     <h3 style="margin-top:0">Revisar Pedido</h3>
@@ -234,9 +271,10 @@
 </div>
 
 <script>
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx23V7I6FtZFhFkgmaNWr2fbetwVerc1nFv8kg5tU9dCqR6qyKxW9ymmcYBwxWbJyQZ/exec";
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyHAPEHUb-ULV0257NDWKSJMsABbQDeb4EUU0aTgMkgMS3l7r2lgKUXria67RwJALrg/exec";
 
   let dadosProdutos = [];
+  let listaClientes = [];
   let mensagemFinal = "";
   let contadorLinhas = 0;
 
@@ -264,6 +302,83 @@
 
   definirDataHoraAtual();
 
+  function preencherSelectClientes(clientes, clienteSelecionado = "") {
+    const select = document.getElementById('selectCliente');
+    select.innerHTML = '<option value="">🏪 Selecione o Cliente...</option>';
+    listaClientes = Array.isArray(clientes) ? clientes : [];
+
+    listaClientes.forEach(cli => {
+      const nome = typeof cli === 'string' ? cli : (cli.nome || '');
+      if (!nome) return;
+      const opt = document.createElement('option');
+      opt.value = nome;
+      opt.text = nome;
+      if (clienteSelecionado && nome === clienteSelecionado) {
+        opt.selected = true;
+      }
+      select.appendChild(opt);
+    });
+  }
+
+  function abrirModalCliente() {
+    document.getElementById('novoClienteNome').value = "";
+    document.getElementById('novoClienteTelefone').value = "";
+    document.getElementById('novoClienteCidade').value = "";
+    document.getElementById('modalCliente').style.display = 'block';
+    document.getElementById('novoClienteNome').focus();
+  }
+
+  function fecharModalCliente() {
+    document.getElementById('modalCliente').style.display = 'none';
+  }
+
+  async function salvarClientePlanilha() {
+    const nome = document.getElementById('novoClienteNome').value.trim();
+    const telefone = document.getElementById('novoClienteTelefone').value.trim();
+    const cidade = document.getElementById('novoClienteCidade').value.trim();
+
+    if (!nome) return alert("Digite o nome do cliente!");
+
+    const btn = document.getElementById('btnSalvarCliente');
+    const textoOriginal = btn.innerText;
+    btn.disabled = true;
+    btn.innerText = "Salvando...";
+
+    try {
+      const params = new URLSearchParams({
+        acao: "cadastrarCliente",
+        nome: nome,
+        telefone: telefone,
+        cidade: cidade
+      });
+
+      const resp = await fetch(SCRIPT_URL, {
+        method: "POST",
+        body: params
+      });
+
+      const resultado = await resp.json();
+
+      if (resultado && resultado.sucesso) {
+        if (Array.isArray(resultado.clientes)) {
+          preencherSelectClientes(resultado.clientes, nome);
+        } else {
+          listaClientes.push(nome);
+          preencherSelectClientes(listaClientes, nome);
+        }
+        fecharModalCliente();
+        alert("Cliente salvo na planilha com sucesso!");
+      } else {
+        alert(resultado?.mensagem || "Não foi possível salvar o cliente na planilha.");
+      }
+    } catch (e) {
+      alert("Erro ao conectar com a planilha ao salvar o cliente.");
+    } finally {
+      btn.disabled = false;
+      btn.innerText = textoOriginal;
+    }
+  }
+
   function criarHtmlLinha(prodIndex, precoInicial = "", permiteRemover = false) {
     const linhaId = ++contadorLinhas;
     return `
@@ -276,13 +391,14 @@
           <div class="input-box">
             <label>Unidade</label>
             <select class="select-unid" onchange="calcularTotais(${prodIndex})">
-              <option value="PC">PC</option>
-              <option value="UN">UN</option>
               <option value="KG">KG</option>
               <option value="CX">CX</option>
-              <option value="SC">SC</option>
-              <option value="CT">CT</option>
+              <option value="UND">UND</option>
               <option value="MÇ">MÇ</option>
+              <option value="SC">SC</option>
+              <option value="CTL">CTL</option>
+              <option value="BDJ">BDJ</option>
+              <option value="PCT">PCT</option>
             </select>
           </div>
           <div class="input-box">
@@ -361,12 +477,17 @@
     try {
       const response = await fetch(SCRIPT_URL + "?get=produtos");
       const data = await response.json();
-      const select = document.getElementById('selectVendedor');
-      data.conferentes.forEach(nome => {
+
+      const selectVendedor = document.getElementById('selectVendedor');
+      selectVendedor.innerHTML = '<option value="">👤 Vendedor...</option>';
+      (data.conferentes || []).forEach(nome => {
         let opt = document.createElement('option');
-        opt.value = nome; opt.text = nome; select.appendChild(opt);
+        opt.value = nome; opt.text = nome; selectVendedor.appendChild(opt);
       });
-      dadosProdutos = data.produtos;
+
+      preencherSelectClientes(data.clientes || []);
+
+      dadosProdutos = data.produtos || [];
       const lista = document.getElementById('listaProdutos');
       lista.innerHTML = '';
       dadosProdutos.forEach((p, index) => {
@@ -392,16 +513,16 @@
 
   function abrirRevisao() {
     const vendedor = document.getElementById('selectVendedor').value;
-    const cliente = document.getElementById('inputCliente').value.trim();
+    const cliente = document.getElementById('selectCliente').value;
     const obs = document.getElementById('obsGeral').value.trim();
 
-    if (!cliente) return alert("Digite o nome do Cliente!");
+    if (!cliente) return alert("Selecione ou cadastre o Cliente!");
     if (!vendedor) return alert("Selecione o Vendedor!");
 
     const dataHoraFinal = obterDataHoraFormatada();
 
     let msg = `*PEDIDO DE VENDA*\n`;
-    msg += `🏢 *ESKINÃO*\n`;
+    msg += `🏢 *COLMÉIA*\n`;
     msg += `📅 Data/Hora: ${dataHoraFinal}\n`;
     msg += `🏪 Cliente: *${cliente}*\n`;
     msg += `👤 Vendedor: ${vendedor}\n`;
@@ -471,7 +592,7 @@
     document.getElementById('valorTotalGeral').innerText = "R$ 0,00";
     document.getElementById('obsGeral').value = "";
     document.getElementById('inputBusca').value = "";
-    document.getElementById('inputCliente').value = "";
+    document.getElementById('selectCliente').value = "";
     document.getElementById('selectVendedor').value = "";
     
     document.querySelector('.scrollable-content').scrollTop = 0;
