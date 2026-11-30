@@ -189,7 +189,7 @@
       <img src="https://i.postimg.cc/76VXSY7k/unnamed.png" alt="Logo Colméia">
     </div>
 
-    <h1>Pedido de Venda ESKINÃO</h1>
+    <h1>Pedido de Venda Colméia</h1>
 
     <div class="header-info">
       <div class="top-meta-row">
@@ -271,7 +271,7 @@
 </div>
 
 <script>
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxpxmbuWZ6wkKZfm6D6ZEcXMb5ujWU-RontoTnkZ4Aq2uOaMKcWdtRb9rQHTEKk0QDD/exec";
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxUoNVaxlkcwQiDvrEsIdvgEVmJz7N3OdYaCE6jtBseMAAX9w4RPp5DdoIjR6ZhormM/exec";
 
   let dadosProdutos = [];
   let listaClientes = [];
@@ -478,6 +478,11 @@
       const response = await fetch(SCRIPT_URL + "?get=produtos");
       const data = await response.json();
 
+      if (data.erro) {
+        document.getElementById('listaProdutos').innerText = "Erro no Apps Script: " + data.mensagem;
+        return;
+      }
+
       const selectVendedor = document.getElementById('selectVendedor');
       selectVendedor.innerHTML = '<option value="">👤 Vendedor...</option>';
       (data.conferentes || []).forEach(nome => {
@@ -521,7 +526,7 @@
 
     const dataHoraFinal = obterDataHoraFormatada();
 
-    let msg = `*PEDIDO DE VENDA*\n`;
+    let msg = `*PEDIDO DE ESKINÃO*\n`;
     msg += `🏢 *COLMÉIA*\n`;
     msg += `📅 Data/Hora: ${dataHoraFinal}\n`;
     msg += `🏪 Cliente: *${cliente}*\n`;
