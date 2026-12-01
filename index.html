@@ -210,7 +210,7 @@
       </div>
       
       <div class="search-container">
-        <input type="text" id="inputBusca" class="search-input" placeholder="🔍 Buscar produto ou código..." onkeyup="filtrarProdutos()">
+        <input type="text" id="inputBusca" class="search-input" placeholder="🔍 Buscar produto ou código..." enterkeyhint="search" oninput="filtrarProdutos()">
         <button class="btn-clear-search" onclick="limparBusca()">✕</button>
       </div>
     </div>
@@ -240,15 +240,15 @@
     <h3 style="margin-top:0; color:#075E54;">Cadastrar Novo Cliente</h3>
     <div class="campo-modal">
       <label>Nome / Razão Social *</label>
-      <input type="text" id="novoClienteNome" placeholder="Ex: Mercado Central">
+      <input type="text" id="novoClienteNome" placeholder="Ex: Mercado Central" enterkeyhint="next">
     </div>
     <div class="campo-modal">
       <label>Telefone / WhatsApp</label>
-      <input type="text" id="novoClienteTelefone" placeholder="Ex: (16) 99999-9999">
+      <input type="text" id="novoClienteTelefone" placeholder="Ex: (16) 99999-9999" enterkeyhint="next">
     </div>
     <div class="campo-modal">
       <label>Cidade / Endereço</label>
-      <input type="text" id="novoClienteCidade" placeholder="Ex: Ribeirão Preto - SP">
+      <input type="text" id="novoClienteCidade" placeholder="Ex: Ribeirão Preto - SP" enterkeyhint="done">
     </div>
     <div class="modal-btns">
       <button type="button" class="btn-corrigir" onclick="fecharModalCliente()">Cancelar</button>
@@ -301,6 +301,73 @@
   }
 
   definirDataHoraAtual();
+
+  function focarElemento(el) {
+    if (!el) return;
+    el.focus();
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function obterCamposNavegaveis() {
+    const lista = document.getElementById('listaProdutos');
+    if (!lista) return [];
+    const rows = Array.from(lista.querySelectorAll('.item-row')).filter(r => r.style.display !== 'none');
+    const campos = [];
+    rows.forEach(row => {
+      row.querySelectorAll('.linha-venda').forEach(linha => {
+        const qtd = linha.querySelector('.input-qtd');
+        const unid = linha.querySelector('.select-unid');
+        const val = linha.querySelector('.input-val');
+        if (qtd) campos.push(qtd);
+        if (unid) campos.push(unid);
+        if (val) campos.push(val);
+      });
+    });
+    return campos;
+  }
+
+  function configurarNavegacaoEnter() {
+    const inputBusca = document.getElementById('inputBusca');
+    inputBusca.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const campos = obterCamposNavegaveis();
+        if (campos.length > 0) focarElemento(campos[0]);
+      }
+    });
+
+    const nomeCli = document.getElementById('novoClienteNome');
+    const telCli = document.getElementById('novoClienteTelefone');
+    const cidCli = document.getElementById('novoClienteCidade');
+
+    nomeCli.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); telCli.focus(); }
+    });
+    telCli.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); cidCli.focus(); }
+    });
+    cidCli.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); salvarClientePlanilha(); }
+    });
+
+    const listaProdutos = document.getElementById('listaProdutos');
+    listaProdutos.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      const alvo = e.target;
+      if (!alvo.matches('.input-qtd, .select-unid, .input-val')) return;
+
+      e.preventDefault();
+      const campos = obterCamposNavegaveis();
+      const idxAtual = campos.indexOf(alvo);
+      if (idxAtual !== -1 && idxAtual + 1 < campos.length) {
+        focarElemento(campos[idxAtual + 1]);
+      } else {
+        alvo.blur();
+      }
+    });
+  }
+
+  configurarNavegacaoEnter();
 
   function preencherSelectClientes(clientes, clienteSelecionado = "") {
     const select = document.getElementById('selectCliente');
@@ -386,7 +453,7 @@
         <div class="inputs-group">
           <div class="input-box">
             <label>Qtd</label>
-            <input type="number" step="any" class="input-qtd" oninput="calcularTotais(${prodIndex})" placeholder="0">
+            <input type="number" step="any" enterkeyhint="next" class="input-qtd" oninput="calcularTotais(${prodIndex})" placeholder="0">
           </div>
           <div class="input-box">
             <label>Unidade</label>
@@ -403,7 +470,7 @@
           </div>
           <div class="input-box">
             <label>Valor (R$)</label>
-            <input type="number" step="0.01" class="input-val" value="${precoInicial}" oninput="calcularTotais(${prodIndex})" placeholder="0,00">
+            <input type="number" step="0.01" enterkeyhint="next" class="input-val" value="${precoInicial}" oninput="calcularTotais(${prodIndex})" placeholder="0,00">
           </div>
         </div>
         ${permiteRemover ? `<button type="button" class="btn-del-linha" onclick="removerLinha(${linhaId}, ${prodIndex})" title="Remover linha">✕</button>` : ''}
