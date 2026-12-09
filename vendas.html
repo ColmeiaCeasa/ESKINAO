@@ -469,7 +469,26 @@
     return digits || String(idPedido || "");
   }
 
-  function extrairDescontoEFormaPagto(obsTexto, totalPedido) {
+  function normalizarFormaPagamentoCupom(valorTexto) {
+    const limpo = String(valorTexto || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toUpperCase()
+      .trim();
+
+    if (!limpo) return "DINHEIRO";
+    if (limpo.includes("DEBITO")) return "CARTAO DEBITO";
+    if (limpo.includes("CREDITO")) return "CARTAO CREDITO";
+    if (limpo.includes("CARTAO")) return "CARTAO";
+    if (limpo.includes("PIX")) return "PIX";
+    if (limpo.includes("PRAZO")) return "PRAZO";
+    if (limpo.includes("CARTEIRA")) return "CARTEIRA";
+    if (limpo.includes("CHEQUE")) return "CHEQUE";
+    if (limpo.includes("DINHEIRO")) return "DINHEIRO";
+    return limpo;
+  }
+
+  function extrairDescontoEFormaPagto(obsTexto, totalPedido, formaDireta) {
     const texto = String(obsTexto || "");
     let desconto = 0;
 
@@ -481,13 +500,20 @@
     }
 
     let forma = "DINHEIRO";
-    if (/pix/i.test(texto)) forma = "PIX";
-    else if (/boleto/i.test(texto)) forma = "BOLETO";
-    else if (/cart[aã]o|cr[eé]dito|d[eé]bito/i.test(texto)) forma = "CARTAO";
-    else if (/prazo|cheque/i.test(texto)) forma = "A PRAZO";
+    if (formaDireta) {
+      forma = normalizarFormaPagamentoCupom(formaDireta);
+    } else {
+      const matchPagto = texto.match(/\[(?:Pagamento|Forma de Pagamento):\s*([^\]]+)\]/i);
+      if (matchPagto) {
+        forma = normalizarFormaPagamentoCupom(matchPagto[1]);
+      } else {
+        forma = normalizarFormaPagamentoCupom(texto);
+      }
+    }
 
+    const obsLimpa = texto.replace(/^\[(?:Pagamento|Forma de Pagamento):\s*[^\]]+\]\s*/i, "").trim();
     const valorFinal = Math.max(0, Number(totalPedido || 0) - desconto);
-    return { desconto, forma, valorFinal };
+    return { desconto, forma, valorFinal, obsLimpa };
   }
 
   function montarHtmlCupomTermico(venda) {
@@ -496,7 +522,11 @@
     const dataHora = formatarDataHoraCupom(venda.dataHora);
     const dataCurta = formatarDataCurtaBR(venda.dataHora);
     const totalBruto = Number(venda.totalPedido || 0);
-    const { desconto, forma, valorFinal } = extrairDescontoEFormaPagto(venda.observacoes, totalBruto);
+    const { desconto, forma, valorFinal, obsLimpa } = extrairDescontoEFormaPagto(
+      venda.observacoes,
+      totalBruto,
+      venda.formaPagamento
+    );
 
     let pesoKg = 0;
     const itensHtml = itens.length > 0
@@ -604,9 +634,9 @@
           <span>${formatarNumeroCupom(valorFinal, 2)}</span>
         </div>
 
-        ${venda.observacoes ? `
+        ${obsLimpa ? `
           <div class="cupom-linha-tracejada"></div>
-          <div style="font-size:10.5px;">OBS: ${escaparHtml(venda.observacoes)}</div>
+          <div style="font-size:10.5px;">OBS: ${escaparHtml(obsLimpa)}</div>
         ` : ""}
 
         <div class="cupom-linha-tracejada"></div>
@@ -736,6 +766,7 @@
 
       const idSeguro = escaparHtml(v.idPedido);
       const dataCard = formatarDataRelatorioSemHora(v.dataHora);
+      const { forma, obsLimpa } = extrairDescontoEFormaPagto(v.observacoes, v.totalPedido, v.formaPagamento);
 
       return `
         <div class="venda-card ${marcada ? 'selecionada' : ''}" id="card-${idSeguro}">
@@ -746,10 +777,10 @@
               <span class="venda-valor">${formatarMoeda(v.totalPedido)}</span>
             </div>
             <div class="venda-meta">
-              📅 ${escaparHtml(dataCard)} &nbsp;|&nbsp; 👤 ${escaparHtml(v.vendedor)} &nbsp;|&nbsp; <small>${idSeguro}</small>
+              📅 ${escaparHtml(dataCard)} &nbsp;|&nbsp; 👤 ${escaparHtml(v.vendedor)} &nbsp;|&nbsp; 💳 ${escaparHtml(forma)} &nbsp;|&nbsp; <small>${idSeguro}</small>
             </div>
             <div class="venda-itens-lista">${htmlItens}</div>
-            ${v.observacoes ? `<div class="venda-obs">📝 Obs: ${escaparHtml(v.observacoes)}</div>` : ''}
+            ${obsLimpa ? `<div class="venda-obs">📝 Obs: ${escaparHtml(obsLimpa)}</div>` : ''}
             <div class="venda-acoes">
               <button type="button" class="btn-acao-card btn-cupom" onclick="imprimirCupomVenda('${idSeguro}')" ${ocupadaOperacao ? 'disabled' : ''}>
                 🖨️ Cupom Térmico
@@ -859,6 +890,7 @@
       totalGeral += Number(v.totalPedido) || 0;
       const itens = parseItens(v.itensJson);
       const dataFormatada = formatarDataRelatorioSemHora(v.dataHora);
+      const { forma, obsLimpa } = extrairDescontoEFormaPagto(v.observacoes, v.totalPedido, v.formaPagamento);
 
       const linhasTabela = itens.length > 0
         ? itens.map(it => `
@@ -877,7 +909,7 @@
           <div class="pdf-pedido-cab">
             <span class="pdf-destaque-cliente">🏪 ${escaparHtml(v.cliente)}</span>
             <span class="pdf-destaque-data">📅 ${escaparHtml(dataFormatada)}</span>
-            <span style="font-size:12px; color:#444;">👤 ${escaparHtml(v.vendedor)} | ${escaparHtml(v.idPedido)}</span>
+            <span style="font-size:12px; color:#444;">👤 ${escaparHtml(v.vendedor)} | 💳 ${escaparHtml(forma)} | ${escaparHtml(v.idPedido)}</span>
           </div>
           <table class="pdf-tabela">
             <thead>
@@ -893,7 +925,7 @@
               ${linhasTabela}
             </tbody>
           </table>
-          ${v.observacoes ? `<div style="font-size:11px; margin-top:5px;"><b>Obs:</b> ${escaparHtml(v.observacoes)}</div>` : ''}
+          ${obsLimpa ? `<div style="font-size:11px; margin-top:5px;"><b>Obs:</b> ${escaparHtml(obsLimpa)}</div>` : ''}
           <div style="text-align:right; font-weight:bold; font-size:13px; margin-top:6px;">
             Total do Pedido: ${formatarMoeda(v.totalPedido)}
           </div>
