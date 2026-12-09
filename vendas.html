@@ -128,7 +128,7 @@
     #areaImpressao { display: none; }
 
     .cupom-termico {
-      width: 76mm;
+      width: 72mm;
       max-width: 100%;
       margin: 0 auto;
       padding: 2mm 1mm 18mm 1mm;
@@ -140,12 +140,18 @@
       letter-spacing: 0.2px;
     }
     .cupom-centro { text-align: center; }
+    .cupom-logo-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 0 auto 4px auto;
+    }
     .cupom-logo {
       display: block;
-      max-height: 44px;
-      width: auto;
-      margin: 0 auto 3px auto;
-      filter: grayscale(100%) contrast(150%);
+      width: 54px;
+      height: 54px;
+      object-fit: contain;
+      filter: grayscale(100%) contrast(160%);
     }
     .cupom-linha-tracejada {
       border-top: 1px dashed #000;
@@ -223,46 +229,73 @@
 
     @media print {
       @page {
-        margin: 0;
+        margin: 10mm;
       }
-      body { background: white; padding: 0; margin: 0; }
+
+      body {
+        background: white;
+        padding: 0;
+        margin: 0;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
       .topbar, .container, .footer-relatorio { display: none !important; }
       #areaImpressao {
         display: block !important;
+        width: 100%;
         padding: 0;
         color: #000;
       }
 
       /* Modo Cupom Térmico ativo */
-      body.modo-cupom-termico @page {
-        size: 80mm auto;
+      body.modo-cupom-termico {
         margin: 0;
+        padding: 0;
       }
       body.modo-cupom-termico .cupom-termico {
-        width: 74mm;
+        width: 72mm;
         margin: 0 auto;
-        padding: 2mm 1mm 20mm 1mm;
+        padding: 1mm 1mm 20mm 1mm;
         page-break-after: always;
         break-after: page;
       }
 
       /* Modo Relatório A4/Padrão ativo */
       body:not(.modo-cupom-termico) .pdf-header {
-        display: flex; justify-content: space-between; align-items: center;
-        border-bottom: 2px solid #075E54; padding-bottom: 10px; margin-bottom: 15px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        border-bottom: 2px solid #075E54;
+        padding-bottom: 10px;
+        margin-bottom: 15px;
+        width: 100%;
       }
       body:not(.modo-cupom-termico) .pdf-header img { max-height: 55px; }
-      body:not(.modo-cupom-termico) .pdf-header-info { text-align: right; font-size: 12px; }
+      body:not(.modo-cupom-termico) .pdf-header-info {
+        text-align: right;
+        font-size: 12px;
+        flex-shrink: 0;
+      }
       body:not(.modo-cupom-termico) .pdf-pedido-bloco {
-        border: 1px solid #ccc; border-radius: 6px;
-        padding: 10px; margin-bottom: 12px;
+        width: 100%;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        padding: 10px;
+        margin-bottom: 12px;
         page-break-inside: avoid;
       }
       body:not(.modo-cupom-termico) .pdf-pedido-cab {
-        display: flex; justify-content: space-between; align-items: center;
-        flex-wrap: wrap; gap: 8px;
-        font-weight: bold; font-size: 13px;
-        border-bottom: 1px solid #ddd; padding-bottom: 6px; margin-bottom: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-weight: bold;
+        font-size: 13px;
+        border-bottom: 1px solid #ddd;
+        padding-bottom: 6px;
+        margin-bottom: 8px;
       }
       body:not(.modo-cupom-termico) .pdf-destaque-cliente {
         font-size: 15px;
@@ -283,17 +316,28 @@
         border-radius: 4px;
       }
       body:not(.modo-cupom-termico) .pdf-tabela {
-        width: 100%; border-collapse: collapse; font-size: 12px;
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
       }
-      body:not(.modo-cupom-termico) .pdf-tabela th, body:not(.modo-cupom-termico) .pdf-tabela td {
-        border-bottom: 1px solid #eee; padding: 4px 6px; text-align: left;
+      body:not(.modo-cupom-termico) .pdf-tabela th,
+      body:not(.modo-cupom-termico) .pdf-tabela td {
+        border-bottom: 1px solid #eee;
+        padding: 4px 6px;
+        text-align: left;
       }
       body:not(.modo-cupom-termico) .pdf-tabela th { background: #f5f5f5; }
-      body:not(.modo-cupom-termico) .pdf-tabela td.num, body:not(.modo-cupom-termico) .pdf-tabela th.num { text-align: right; }
+      body:not(.modo-cupom-termico) .pdf-tabela td.num,
+      body:not(.modo-cupom-termico) .pdf-tabela th.num { text-align: right; }
       body:not(.modo-cupom-termico) .pdf-total-geral {
-        margin-top: 16px; padding: 12px;
-        background: #f0fdf4; border: 1px solid #075E54;
-        text-align: right; font-size: 16px; font-weight: bold;
+        width: 100%;
+        margin-top: 16px;
+        padding: 12px;
+        background: #f0fdf4;
+        border: 1px solid #075E54;
+        text-align: right;
+        font-size: 16px;
+        font-weight: bold;
       }
     }
   </style>
@@ -347,14 +391,15 @@
 </div>
 
 <div id="areaImpressao"></div>
+<style id="estiloPaginaDinamico"></style>
 
 <script>
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzCiYQjkDvyQGiJjrLcRNo1Xc9MR5w1ZoY9yQYyYEYXsRih-UvFaHSSHtuNPpn89BWy6g/exec";
 
-  // Dados do cabeçalho do cupom térmico (ajustáveis conforme necessidade)
+  // Dados do cabeçalho do cupom térmico
   const DADOS_EMPRESA_CUPOM = {
     logoUrl: "https://i.postimg.cc/76VXSY7k/unnamed.png",
-    marcaTopo: "COLMEIA",
+    marcaTopo: "ESKINÃO",
     razaoSocial: "MARCO ANTONIO VIEIRA DOMINGUOS FRUTAS",
     endereco: "AV. LUIZ MAGIONI, 4005",
     cidadeUfCep: "RIBEIRAO PRETO / SP CEP: 14072-055",
@@ -363,6 +408,8 @@
     email: "nf@colmeiarp.com.br",
     rota: "< SEM ROTA INFORMADA >"
   };
+
+  let logoBase64Cache = "";
 
   const MESES_PT_MAIUSCULO = [
     "JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO",
@@ -375,6 +422,42 @@
   let ocupadaOperacao = false;
   let gerandoPdf = false;
   let jaImprimiuNoAtalho = false;
+
+  // Pré-carrega o logo em Base64 para garantir que apareça instantaneamente no cupom térmico e PDF
+  async function preCarregarLogoBase64() {
+    if (!DADOS_EMPRESA_CUPOM.logoUrl) return;
+    try {
+      const resp = await fetch(DADOS_EMPRESA_CUPOM.logoUrl, { mode: "cors" });
+      if (!resp.ok) return;
+      const blob = await resp.blob();
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        if (typeof reader.result === "string") {
+          logoBase64Cache = reader.result;
+        }
+      };
+      reader.readAsDataURL(blob);
+    } catch (e) {
+      // Fallback via canvas caso o servidor bloqueie fetch direto
+      try {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = img.naturalWidth || 120;
+          canvas.height = img.naturalHeight || 120;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0);
+          logoBase64Cache = canvas.toDataURL("image/png");
+        };
+        img.src = DADOS_EMPRESA_CUPOM.logoUrl;
+      } catch (err) {}
+    }
+  }
+
+  function obterSrcLogo() {
+    return logoBase64Cache || DADOS_EMPRESA_CUPOM.logoUrl;
+  }
 
   function formatarMoeda(valor) {
     return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -527,6 +610,7 @@
       totalBruto,
       venda.formaPagamento
     );
+    const srcLogo = obterSrcLogo();
 
     let pesoKg = 0;
     const itensHtml = itens.length > 0
@@ -555,7 +639,7 @@
     return `
       <div class="cupom-termico">
         <div class="cupom-centro">
-          ${DADOS_EMPRESA_CUPOM.logoUrl ? `<img src="${escaparHtml(DADOS_EMPRESA_CUPOM.logoUrl)}" alt="${escaparHtml(DADOS_EMPRESA_CUPOM.marcaTopo)}" class="cupom-logo" onerror="this.style.display='none'">` : ""}
+          ${srcLogo ? `<div class="cupom-logo-wrap"><img src="${escaparHtml(srcLogo)}" alt="${escaparHtml(DADOS_EMPRESA_CUPOM.marcaTopo)}" class="cupom-logo"></div>` : ""}
           <div style="margin-top:2px;">${escaparHtml(DADOS_EMPRESA_CUPOM.razaoSocial)}</div>
           <div>${escaparHtml(DADOS_EMPRESA_CUPOM.endereco)}</div>
           <div>${escaparHtml(DADOS_EMPRESA_CUPOM.cidadeUfCep)}</div>
@@ -644,13 +728,41 @@
     `;
   }
 
-  function dispararImpressao(modoCupom, onFinalizar) {
+  function aguardarImagensAreaImpressao(container, timeoutMs = 1500) {
+    const imgs = Array.from(container.querySelectorAll("img"));
+    if (imgs.length === 0) return Promise.resolve();
+
+    const promessas = imgs.map(img => {
+      if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+      return new Promise(resolve => {
+        img.onload = () => resolve();
+        img.onerror = () => resolve();
+      });
+    });
+
+    return Promise.race([
+      Promise.all(promessas),
+      new Promise(resolve => setTimeout(resolve, timeoutMs))
+    ]);
+  }
+
+  async function dispararImpressao(modoCupom, onFinalizar) {
     if (gerandoPdf) return;
     gerandoPdf = true;
     document.body.classList.toggle("modo-cupom-termico", Boolean(modoCupom));
 
+    // Define regra @page específica para cupom (80mm) vs relatório A4 (margem 10mm)
+    const estiloPagina = document.getElementById("estiloPaginaDinamico");
+    if (estiloPagina) {
+      estiloPagina.textContent = modoCupom
+        ? "@media print { @page { size: 80mm auto; margin: 2mm; } }"
+        : "@media print { @page { size: A4 portrait; margin: 10mm; } }";
+    }
+
     const areaImpressao = document.getElementById("areaImpressao");
+    await aguardarImagensAreaImpressao(areaImpressao, 1500);
     void areaImpressao.offsetHeight;
+
     if (document.activeElement && typeof document.activeElement.blur === "function") {
       document.activeElement.blur();
     }
@@ -661,6 +773,7 @@
       liberado = true;
       gerandoPdf = false;
       document.body.classList.remove("modo-cupom-termico");
+      if (estiloPagina) estiloPagina.textContent = "";
       if (typeof onFinalizar === "function") onFinalizar();
     };
 
@@ -685,7 +798,7 @@
           liberar();
         }, 700);
       }
-    }, 180);
+    }, 200);
   }
 
   function imprimirCupomVenda(idPedido) {
@@ -883,6 +996,7 @@
     areaImpressao.innerHTML = "";
 
     const agora = formatarDataRelatorioSemHora(new Date().toISOString());
+    const srcLogo = obterSrcLogo();
 
     let totalGeral = 0;
 
@@ -936,7 +1050,7 @@
     areaImpressao.innerHTML = `
       <div class="pdf-header">
         <div>
-          <img src="https://i.postimg.cc/76VXSY7k/unnamed.png" alt="ESKINÃO" onerror="this.style.display='none'">
+          <img src="${escaparHtml(srcLogo)}" alt="ESKINÃO" onerror="this.style.display='none'">
           <h2 style="margin:4px 0 0 0; color:#075E54; font-size:18px;">Relatório de Vendas - ESKINÃO</h2>
         </div>
         <div class="pdf-header-info">
@@ -962,6 +1076,7 @@
     atualizarResumoRodape();
   });
 
+  preCarregarLogoBase64();
   carregarVendas();
 </script>
 
