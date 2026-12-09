@@ -198,11 +198,16 @@
     .btn-enviar:hover { background: #20bd5a; }
 
     .modal { display: none; position: fixed; z-index: 200; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); }
-    .modal-content { background: white; margin: 12% auto; padding: 20px; border-radius: 12px; width: 85%; max-width: 420px; max-height: 85vh; overflow-y: auto; }
+    .modal-content { background: white; margin: 8% auto; padding: 20px; border-radius: 12px; width: 88%; max-width: 440px; max-height: 85vh; overflow-y: auto; box-sizing: border-box; }
     .revisao-texto { white-space: pre-wrap; background: #f4f4f4; padding: 12px; border-radius: 6px; font-size: 13px; margin: 15px 0; border: 1px solid #ddd; }
-    .modal-btns { display: flex; gap: 10px; margin-top: 12px; }
-    .btn-confirmar { flex: 2; background: #25D366; color: white; border: none; padding: 12px; border-radius: 6px; font-weight: bold; cursor: pointer; }
-    .btn-corrigir { flex: 1; background: #666; color: white; border: none; padding: 12px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+    
+    .modal-btns { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .modal-btns button { border: none; padding: 12px 10px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; }
+    .modal-btns button:disabled { opacity: 0.6; cursor: not-allowed; }
+    
+    .btn-corrigir { flex: 1 1 100%; background: #666; color: white; order: 3; }
+    .btn-apenas-salvar { flex: 1; background: #075E54; color: white; order: 1; }
+    .btn-confirmar { flex: 1.3; background: #25D366; color: white; order: 2; }
 
     .campo-modal { margin-bottom: 10px; }
     .campo-modal label { display: block; font-size: 12px; font-weight: bold; color: #555; margin-bottom: 4px; }
@@ -217,7 +222,6 @@
         padding: 0 24px;
       }
 
-      /* Topo mais compacto em horizontal */
       .header-top-desktop {
         display: flex;
         align-items: center;
@@ -249,7 +253,6 @@
         font-size: 13px;
       }
 
-      /* Campos do cabeçalho organizados em uma única linha */
       .header-info {
         display: grid;
         grid-template-columns: 360px 1.2fr 1fr;
@@ -300,7 +303,6 @@
         font-size: 14px;
       }
 
-      /* Área de produtos aproveitando toda a altura e exibindo em grade */
       .scrollable-content {
         top: 135px;
         bottom: 76px;
@@ -323,7 +325,6 @@
         padding: 12px 14px;
       }
 
-      /* Rodapé em linha horizontal única */
       .footer-fixed {
         padding: 12px 0;
       }
@@ -362,11 +363,14 @@
 
       .modal-content {
         margin: 6% auto;
-        max-width: 500px;
+        max-width: 540px;
       }
+
+      .btn-corrigir { flex: 0.8; order: 1; }
+      .btn-apenas-salvar { flex: 1; order: 2; }
+      .btn-confirmar { flex: 1.4; order: 3; }
     }
 
-    /* Telas largas (monitores Full HD / Ultrawide): 3 colunas de produtos */
     @media (min-width: 1150px) {
       #listaProdutos {
         grid-template-columns: repeat(3, 1fr);
@@ -432,7 +436,7 @@
     <div class="obs-container">
       <textarea id="obsGeral" rows="1" placeholder="📝 Observações / Forma de pagamento..."></textarea>
     </div>
-    <button type="button" class="btn-enviar" id="btnAbrirRevisao" onclick="abrirRevisao()">📋 Revisar Pedido e Enviar</button>
+    <button type="button" class="btn-enviar" id="btnAbrirRevisao" onclick="abrirRevisao()">📋 Revisar Pedido</button>
   </div>
 </div>
 
@@ -453,8 +457,8 @@
       <input type="text" id="novoClienteCidade" placeholder="Ex: Ribeirão Preto - SP" enterkeyhint="done">
     </div>
     <div class="modal-btns">
-      <button type="button" class="btn-corrigir" onclick="fecharModalCliente()">Cancelar</button>
-      <button type="button" class="btn-confirmar" id="btnSalvarCliente" onclick="salvarClientePlanilha()">Salvar na Planilha</button>
+      <button type="button" class="btn-corrigir" onclick="fecharModalCliente()" style="order:1; flex:1;">Cancelar</button>
+      <button type="button" class="btn-confirmar" id="btnSalvarCliente" onclick="salvarClientePlanilha()" style="order:2; flex:2;">Salvar na Planilha</button>
     </div>
   </div>
 </div>
@@ -466,8 +470,9 @@
     <div id="corpoRevisao" class="revisao-texto"></div>
 
     <div class="modal-btns">
-      <button type="button" class="btn-corrigir" onclick="fecharRevisao()">Alterar</button>
-      <button type="button" class="btn-confirmar" id="btnConfirmarEnvio" onclick="confirmarEEnviar()">Salvar e Enviar WhatsApp</button>
+      <button type="button" class="btn-corrigir" id="btnCorrigirPedido" onclick="fecharRevisao()">Alterar</button>
+      <button type="button" class="btn-apenas-salvar" id="btnApenasSalvar" onclick="confirmarESalvar(false)">💾 Apenas Salvar</button>
+      <button type="button" class="btn-confirmar" id="btnConfirmarEnvio" onclick="confirmarESalvar(true)">Salvar e Enviar WhatsApp</button>
     </div>
   </div>
 </div>
@@ -537,10 +542,13 @@
       ? "Editar Venda ESKINÃO"
       : "Pedido de Venda ESKINÃO";
     document.getElementById('btnAbrirRevisao').innerText = emEdicao
-      ? "💾 Revisar e Salvar Alterações"
-      : "📋 Revisar Pedido e Enviar";
+      ? "💾 Revisar Alterações"
+      : "📋 Revisar Pedido";
+    document.getElementById('btnApenasSalvar').innerText = emEdicao
+      ? "💾 Salvar Alteração"
+      : "💾 Apenas Salvar";
     document.getElementById('btnConfirmarEnvio').innerText = emEdicao
-      ? "Salvar Alteração e WhatsApp"
+      ? "Salvar e WhatsApp"
       : "Salvar e Enviar WhatsApp";
     if (emEdicao) {
       document.getElementById('textoBannerEdicao').innerText = `✏️ Editando ${idPedidoEmEdicao}`;
@@ -1088,13 +1096,25 @@
     return await resp.json();
   }
 
-  async function confirmarEEnviar() {
+  async function confirmarESalvar(enviarWhatsApp) {
     if (!mensagemFinal || !pedidoAtualPayload) return;
 
-    const btn = document.getElementById('btnConfirmarEnvio');
-    const textoOriginal = btn.innerText;
-    btn.disabled = true;
-    btn.innerText = "Salvando...";
+    const btnSalvar = document.getElementById('btnApenasSalvar');
+    const btnWhats = document.getElementById('btnConfirmarEnvio');
+    const btnCorrigir = document.getElementById('btnCorrigirPedido');
+
+    const textoSalvarOriginal = btnSalvar.innerText;
+    const textoWhatsOriginal = btnWhats.innerText;
+
+    btnSalvar.disabled = true;
+    btnWhats.disabled = true;
+    btnCorrigir.disabled = true;
+
+    if (enviarWhatsApp) {
+      btnWhats.innerText = "Salvando...";
+    } else {
+      btnSalvar.innerText = "Salvando...";
+    }
 
     const estavaEditando = Boolean(idPedidoEmEdicao);
     const urlWhats = `https://api.whatsapp.com/send?text=${encodeURIComponent(mensagemFinal)}`;
@@ -1103,26 +1123,30 @@
       const res = await enviarVendaParaPlanilha(pedidoAtualPayload);
       if (!res || !res.sucesso) {
         alert("Erro ao salvar na planilha: " + (res?.mensagem || "Falha na resposta do servidor."));
-        btn.disabled = false;
-        btn.innerText = textoOriginal;
         return;
       }
 
       fecharRevisao();
-      btn.disabled = false;
-      btn.innerText = textoOriginal;
 
       if (estavaEditando) {
-        window.open(urlWhats, '_blank');
+        if (enviarWhatsApp) window.open(urlWhats, '_blank');
         window.location.href = "vendas.html";
       } else {
         limparFormulario();
-        window.open(urlWhats, '_blank');
+        if (enviarWhatsApp) {
+          window.open(urlWhats, '_blank');
+        } else {
+          alert("✅ Pedido salvo na planilha com sucesso!");
+        }
       }
     } catch (e) {
       alert("Erro de comunicação ao salvar a venda.");
-      btn.disabled = false;
-      btn.innerText = textoOriginal;
+    } finally {
+      btnSalvar.disabled = false;
+      btnWhats.disabled = false;
+      btnCorrigir.disabled = false;
+      btnSalvar.innerText = textoSalvarOriginal;
+      btnWhats.innerText = textoWhatsOriginal;
     }
   }
 
